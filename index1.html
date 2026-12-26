@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тест: проверьте свои знания</title>
+<style>
+:root{--bg:#f2effb;--ink:#21174a;--line:#c3b8e8;--accent:#5b34c9;--ok:#146c43;--bad:#b3261e;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#171030;--ink:#eeeaff;--line:#43377a;--accent:#b7a2ff;--ok:#6fdca6;--bad:#ff9d94}}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:32px 20px}
+h1{font:700 2.2rem/1.15 Georgia,serif;margin:0 0 8px}
+progress{width:100%;accent-color:var(--accent)}
+button{display:block;width:100%;margin:10px 0;padding:14px;font:inherit;text-align:left;cursor:pointer;color:inherit;background:transparent;border:2px solid var(--line);border-radius:8px}
+.ok{border-color:var(--ok);color:var(--ok);font-weight:700}
+.bad{border-color:var(--bad);color:var(--bad)}
+button.next{background:var(--accent);border-color:var(--accent);color:var(--bg);text-align:center}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+button:not(:disabled):hover{border-color:var(--accent)}
+button:disabled{opacity:.5}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0}
+select{font:inherit;padding:8px;max-width:65%}
+h2{font-size:1.35rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Тест: проверьте свои знания</h1>
+  <progress id="bar" max="30" value="0"></progress>
+  <strong id="clock"></strong>
+  <div id="app"></div>
+</main>
+<script>
+// Правильный ответ записан первым, потом варианты перемешиваются
+const questions = [
+  ['HTML: какой тег задаёт самый крупный заголовок?', '<h1>', '<h6>', '<head>'],
+  ['HTML: какой тег создаёт маркированный список?', '<ul>', '<ol>', '<dl>'],
+  ['HTML: для чего нужен атрибут alt у изображения?', 'Текстовое описание картинки', 'Выравнивание картинки', 'Размер картинки'],
+  ['HTML: где указывают название вкладки?', '<title>', '<header>', '<h1>'],
+  ['HTML: какой тип input скрывает вводимые символы?', 'password', 'hidden', 'text'],
+  ['CSS: что означает эта аббревиатура?', 'Cascading Style Sheets', 'Creative Style System', 'Computer Styled Sections'],
+  ['CSS: как выбрать элементы с классом box?', '.box', '#box', 'box'],
+  ['CSS: как выбрать элемент с id menu?', '#menu', '.menu', '@menu'],
+  ['CSS: какое свойство задаёт внутренний отступ?', 'padding', 'margin', 'border'],
+  ['CSS: как включить Flexbox?', 'display: flex', 'position: flex', 'float: flex'],
+  ['CSS: для чего нужен @media?', 'Для адаптивного дизайна', 'Для вставки видео', 'Для подключения шрифта'],
+  ['JavaScript: что вернёт typeof "5"?', 'string', 'number', 'text'],
+  ['JavaScript: что вернёт 2 + "2"?', '"22"', '4', 'Ошибку'],
+  ['JavaScript: какой оператор сравнивает значение и тип?', '===', '==', '='],
+  ['JavaScript: как найти элемент по id?', 'getElementById()', 'getElementByClass()', 'findId()'],
+  ['JavaScript: какое событие возникает при нажатии мышью?', 'click', 'change', 'load'],
+  ['JavaScript: что делает JSON.parse()?', 'Превращает строку в объект', 'Превращает объект в строку', 'Удаляет объект'],
+  ['HTML: какой тег обозначает строку таблицы?', '<tr>', '<td>', '<th>'],
+  ['CSS: что скругляет углы блока?', 'border-radius', 'corner-radius', 'border-style'],
+  ['JavaScript: с какого числа начинаются индексы массива?', '0', '1', '-1']
+];
+// Несколько правильных ответов: [вопрос, правильные, неправильные]
+const multi = [
+  ['HTML: какие теги создают списки?', ['<ul>', '<ol>'], ['<list>', '<tr>']],
+  ['HTML: какие теги семантические?', ['<header>', '<footer>'], ['<div>', '<span>']],
+  ['CSS: какие единицы относительные?', ['%', 'em', 'rem'], ['px']],
+  ['CSS: что входит в блочную модель?', ['margin', 'padding', 'border'], ['color']],
+  ['JavaScript: чем объявляют переменные?', ['let', 'const', 'var'], ['int']]
+];
+// Соответствие: [вопрос, пары]
+const match = [
+  ['HTML: соедините тег и назначение', [['<a>', 'ссылка'], ['<img>', 'изображение'], ['<p>', 'абзац']]],
+  ['HTML: соедините тег и элемент', [['<form>', 'форма'], ['<table>', 'таблица'], ['<button>', 'кнопка']]],
+  ['CSS: соедините свойство и действие', [['color', 'цвет текста'], ['font-size', 'размер шрифта'], ['background-color', 'цвет фона']]],
+  ['JavaScript: соедините метод и действие', [['push()', 'добавить в конец'], ['pop()', 'удалить последний'], ['shift()', 'удалить первый']]],
+  ['JavaScript: соедините значение и тип', [['"5"', 'string'], ['5', 'number'], ['true', 'boolean']]]
+];
+const app = document.getElementById('app');
+const bar = document.getElementById('bar');
+const clock = document.getElementById('clock');
+const LIMIT = 10 * 60; // секунды
+let n, items, end, timer;
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  if (cls) e.className = cls;
+  app.append(e);
+  return e;
+}
+const mix = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+const fmt = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+const left = () => Math.max(0, Math.ceil((end - Date.now()) / 1000));
+
+function intro() {
+  app.innerHTML = '';
+  bar.value = 0;
+  clock.textContent = '';
+  el('p', (questions.length + multi.length + match.length) + ' вопросов по HTML, CSS и JavaScript. Время: 10 минут. Результаты и ошибки вы увидите в конце.');
+  el('button', 'Начать тест', 'next').onclick = start;
+}
+
+function start() {
+  n = 0;
+  items = mix([
+    ...questions.map(([q, ...a]) => ({ q, type: 'one', right: a[0], answers: mix(a), chosen: null })),
+    ...multi.map(([q, yes, no]) => ({ q, type: 'multi', right: [...yes].sort().join(', '), answers: mix([...yes, ...no]), chosen: null })),
+    ...match.map(([q, p]) => ({ q, type: 'match', pairs: p, right: p.map(x => x.join(' → ')).join('; '), chosen: null }))
+  ]);
+  end = Date.now() + LIMIT * 1000;
+  timer = setInterval(tick, 250);
+  tick();
+  show();
+}
+
+function tick() {
+  clock.textContent = 'Осталось: ' + fmt(left());
+  if (left() === 0) finish();
+}
+
+function show() {
+  app.innerHTML = '';
+  bar.value = n;
+  el('p', 'Вопрос ' + (n + 1) + ' из ' + items.length);
+  el('h2', items[n].q);
+  const it = items[n];
+  const next = value => {
+    if (left() === 0) return finish();
+    it.chosen = value;
+    n++;
+    n === items.length ? finish() : show();
+  };
+  if (it.type === 'one') {
+    it.answers.forEach(a => el('button', a).onclick = () => next(a));
+  } else if (it.type === 'multi') {
+    el('p', 'Выберите все правильные ответы.');
+    const picked = new Set();
+    it.answers.forEach(a => {
+      const btn = el('button', a);
+      btn.setAttribute('aria-pressed', 'false');
+      btn.onclick = () => {
+        picked.has(a) ? picked.delete(a) : picked.add(a);
+        btn.setAttribute('aria-pressed', picked.has(a));
+        done.disabled = !picked.size;
+      };
+    });
+    const done = el('button', 'Ответить', 'next');
+    done.disabled = true;
+    done.onclick = () => next([...picked].sort().join(', '));
+  } else {
+    el('p', 'Выберите пару для каждой строки.');
+    const options = mix(it.pairs.map(p => p[1]));
+    const selects = it.pairs.map(([key]) => {
+      const row = el('label', key);
+      const sel = document.createElement('select');
+      sel.append(new Option('выберите', ''), ...options.map(o => new Option(o, o)));
+      row.append(sel);
+      sel.onchange = () => done.disabled = selects.some(x => !x.value);
+      return sel;
+    });
+    const done = el('button', 'Ответить', 'next');
+    done.disabled = true;
+    done.onclick = () => next(it.pairs.map((p, k) => p[0] + ' → ' + selects[k].value).join('; '));
+  }
+}
+
+function finish() {
+  clearInterval(timer);
+  app.innerHTML = '';
+  bar.value = bar.max;
+  const score = items.filter(i => i.chosen === i.right).length;
+  const none = items.filter(i => i.chosen === null).length;
+  clock.textContent = 'Затрачено: ' + fmt(LIMIT - left());
+  el('h2', 'Результат: ' + score + ' из ' + items.length + ' (' + Math.round(score / items.length * 100) + '%)');
+  const pct = score / items.length * 100;
+  const [mark, level] = pct >= 85 ? [5, 'продвинутый'] : pct >= 70 ? [4, 'средний'] : pct >= 50 ? [3, 'начальный'] : [2, 'нужно повторить тему'];
+  el('h2', 'Оценка: ' + mark + '. Уровень: ' + level);
+  el('p', 'Правильно: ' + score + '. Неправильно: ' + (items.length - score - none) + '. Без ответа: ' + none + '.');
+  items.forEach((i, k) => {
+    const ok = i.chosen === i.right;
+    el('h3', (ok ? '✅ ' : '❌ ') + (k + 1) + '. ' + i.q);
+    el('p', 'Ваш ответ: ' + (i.chosen === null ? 'нет ответа' : i.chosen), ok ? 'ok' : 'bad');
+    if (!ok) el('p', 'Правильный ответ: ' + i.right, 'ok');
+  });
+  el('button', 'Пройти заново', 'next').onclick = intro;
+  scrollTo(0, 0);
+}
+intro();
+</script>
+</body>
+</html>
